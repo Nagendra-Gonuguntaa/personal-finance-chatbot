@@ -1,0 +1,11 @@
+file,biller,amount,bill_date,due_date
+electricity-2026-11.pdf,Harbour Light Electricity,84.20,2026-11-12,2026-12-03
+electricity-2026-12.pdf,Harbour Light Electricity,97.45,2026-12-11,2027-01-04
+mobile-phone.pdf,Pebble Mobile,42.00,2026-12-05,2026-12-28
+internet.pdf,Copperline Internet,59.99,2026-12-01,2026-12-31
+water.pdf,Clearbrook Water,131.70,2026-12-08,2027-01-08
+gas-overdue-balance.pdf,Emberway Gas,146.35,2026-12-14,2027-01-11
+rent.pdf,Maple Court Lettings,1250.00,2026-12-15,2027-01-01
+credit-card.pdf,Larkspur Card Services,318.64,2026-12-10,2027-01-05
+home-insurance.pdf,Fernhill Home Insurance,684.00,2026-11-27,2027-01-15
+gym-no-due-date.pdf,Ironwood Gym,39.00,2026-12-18,

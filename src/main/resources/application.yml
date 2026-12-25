@@ -1,0 +1,21 @@
+spring:
+  application.name: bill-chatbot
+  main:
+    banner-mode: off
+    web-application-type: none
+  datasource:
+    url: jdbc:h2:file:./data/bills
+  sql.init.mode: always
+  ai:
+    google.genai:
+      # Read from the environment so that the key is never in the code.
+      api-key: ${GEMINI_API_KEY:not-set}
+      chat.model: gemini-3.5-flash-lite
+
+billchat:
+  # chat = the text window, eval = score the sample bills, none = neither (used by tests)
+  mode: chat
+  # The free tier limits requests per minute, so the scoring run waits between bills.
+  eval-pause: 5s
+
+logging.level.root: warn

@@ -1,0 +1,13 @@
+target/
+data/
+.env
+.idea/
+*.iml
+.vscode/
+__pycache__/
+
+# Only the invented bills may ever be committed.
+*.pdf
+*.jpg
+*.jpeg
+!sample-bills/*.pdf
