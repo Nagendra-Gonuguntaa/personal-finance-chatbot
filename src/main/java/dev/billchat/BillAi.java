@@ -11,9 +11,15 @@ public interface BillAi {
     /** Picks the four details out of a bill's text. */
     RawDetails readDetails(String billText);
 
+    /** Copies out the text of a photographed bill, or reports that the photo can't be read. */
+    PhotoText readPhoto(byte[] jpeg);
+
     /** Works out which stored bill and which detail a question is about. */
     QuestionRoute route(String question, List<Bill> bills);
 
     /** Words an answer from one fact that has already been looked up. */
     String writeAnswer(String question, String fact);
+
+    /** Answers from passages of one bill, with the words it relied on. */
+    PassageAnswer answerFromPassages(String question, List<String> passages);
 }

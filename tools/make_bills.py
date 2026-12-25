@@ -1,17 +1,23 @@
 """Makes the invented sample bills and their answer key.
 
 Every biller, person, address and account number here is made up.
-Run from the project folder:  python3 tools/make_bills.py   (needs: pip install reportlab)
+Run from the project folder:  python3 tools/make_bills.py
+Needs: pip install reportlab pillow, and pdftoppm (from poppler) to turn pages into photos.
 """
 import csv
+import random
+import subprocess
+import tempfile
 from pathlib import Path
 
+from PIL import Image, ImageChops, ImageFilter
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, letter
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Table, TableStyle
 
 OUT = Path(__file__).resolve().parent.parent / "sample-bills"
+PHOTOS = OUT / "photos"
 CUSTOMER = ["Robin Example", "12 Sample Street", "Testville"]
 NOTE = "Invented sample bill for software testing. Not a real company or a real account."
 
@@ -85,6 +91,64 @@ BILLS = [
          shown=("$39.00", "18 December 2026", None), account="Member 10457",
          labels=None, lines=[], extras=[],
          small="You can freeze your membership once a year for up to 60 days."),
+    dict(file="pet-plan-long.pdf", layout="banner", ink="#7a4b00", biller="Quillhaven Pet Plan",
+         amount="231.60", bill_date="2026-12-09", due_date="2027-01-06",
+         shown=("$231.60", "9 December 2026", "6 January 2027"), account="QP-3390 1178",
+         labels=("Amount to pay", "Bill date", "Pay by"),
+         lines=[("Yearly plan for Biscuit (dog)", "204.00"), ("Dental add-on", "27.60")],
+         extras=[("Plan starts", "10 January 2027")],
+         small="The terms on the next two pages are part of this plan.",
+         terms=[
+             ("1. Paying for the plan", [
+                 "The plan is paid once a year. You can ask to pay in 12 monthly parts instead,",
+                 "which adds 4% to the yearly price.",
+                 "If payment is late, a charge of $15.00 is added after 10 days.",
+                 "If we have not been paid after 30 days, the plan ends and claims are refused."]),
+             ("2. What the plan covers", [
+                 "Vet treatment for illness and injury is covered up to $6,000.00 in each plan year.",
+                 "You pay the first $90.00 of every claim.",
+                 "Two routine check-ups a year are included at no cost.",
+                 "The dental add-on covers one cleaning a year, up to $250.00."]),
+             ("3. What the plan does not cover", [
+                 "Illness that starts in the first 14 days of a new plan is not covered.",
+                 "Injuries are covered from the first day.",
+                 "Breeding, grooming and special food are never covered.",
+                 "Anything a vet noted before the plan began is not covered."]),
+             ("4. Making a claim", [
+                 "Send your claim within 90 days of the treatment, with the vet's receipt.",
+                 "We pay approved claims within 8 working days.",
+                 "If a claim is refused, you can ask for a second review within 45 days."]),
+             ("5. Travel", [
+                 "Your pet is covered on trips abroad of up to 28 days at a time.",
+                 "Emergency boarding is paid at up to $35.00 a night if you are in hospital."]),
+             ("6. Changing or ending the plan", [
+                 "You can cancel within 21 days of the start date for a full refund, if you have not claimed.",
+                 "After that, a cancellation fee of $25.00 is taken from any refund.",
+                 "Tell us about a change of address within 60 days.",
+                 "The price rises by 10% when a dog reaches the age of 8."]),
+             ("7. Extra help", [
+                 "Members can speak to a vet nurse by video at any hour.",
+                 "A second pet in the same home gets 12% off its own plan."]),
+         ]),
+]
+
+# These exist only as photos, so nothing about them can come from a PDF.
+PHOTO_ONLY = [
+    dict(file="dentist.jpg", layout="classic", ink="#0b6e6e", biller="Willowmere Dental",
+         amount="165.50", bill_date="2026-12-16", due_date="2027-01-13",
+         shown=("$165.50", "16 December 2026", "13 January 2027"), account="WD-55120",
+         labels=("Amount due", "Invoice date", "Please pay by"),
+         lines=[("Check-up and X-ray", "95.00"), ("Filling, one tooth", "70.50")],
+         extras=[("Next visit", "17 June 2027")],
+         small="Missed visits are charged at $45.00 unless you tell us 24 hours before."),
+]
+
+# photo, the PDF it is taken of, tilt in degrees, blur, and turn in degrees (a phone held sideways)
+PHOTOS_OF_PDFS = [
+    ("water.jpg", "water.pdf", 3.0, 0.8, 0),
+    ("mobile-phone.jpg", "mobile-phone.pdf", -4.5, 1.0, 0),
+    ("credit-card-sideways.jpg", "credit-card.pdf", 2.0, 0.8, 90),
+    ("unreadable.jpg", "water.pdf", 5.0, 16, 0),
 ]
 
 
@@ -209,24 +273,81 @@ def letter_layout(c, w, h, bill, ink):
 LAYOUTS = dict(classic=classic, banner=banner, invoice=invoice, ledger=ledger, letter=letter_layout)
 
 
-def main():
-    OUT.mkdir(exist_ok=True)
-    for index, bill in enumerate(BILLS):
-        w, h = size = A4 if index % 2 else letter
-        c = Canvas(str(OUT / bill["file"]), pagesize=size, invariant=1)
-        c.setTitle("Sample bill")
-        LAYOUTS[bill["layout"]](c, w, h, bill, colors.HexColor(bill["ink"]))
+def terms_pages(c, w, h, bill):
+    """The small print of the long bill, half of it on each of two more pages."""
+    sections = bill["terms"]
+    for part in (sections[:4], sections[4:]):
+        c.showPage()
+        y = h - 70
+        for heading, lines in part:
+            y = text_lines(c, [heading], 50, y, 11, "Helvetica-Bold", 18)
+            y = text_lines(c, lines, 50, y) - 14
+
+
+def draw(bill, path, size):
+    w, h = size
+    c = Canvas(str(path), pagesize=size, invariant=1)
+    c.setTitle("Sample bill")
+    LAYOUTS[bill["layout"]](c, w, h, bill, colors.HexColor(bill["ink"]))
+    c.setFillColor(colors.black)
+    text_lines(c, [bill["small"]], 50, 85, 8)
+    c.setFillColor(colors.grey)
+    text_lines(c, [NOTE], 50, 40, 7)
+    if "terms" in bill:
         c.setFillColor(colors.black)
-        text_lines(c, [bill["small"]], 50, 85, 8)
-        c.setFillColor(colors.grey)
-        text_lines(c, [NOTE], 50, 40, 7)
-        c.save()
-    with open(OUT / "known-answers.csv", "w", newline="") as f:
+        terms_pages(c, w, h, bill)
+    c.save()
+
+
+def photograph(pdf, jpg, tilt, blur, turn):
+    """Makes a page look like a phone photo: tilted on a desk, unevenly lit, slightly soft and grainy."""
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run(["pdftoppm", "-r", "130", "-f", "1", "-l", "1", "-singlefile", "-png",
+                        str(pdf), f"{folder}/page"], check=True)
+        page = Image.open(f"{folder}/page.png").convert("RGB")
+    desk = Image.new("RGB", (page.width + 260, page.height + 260), (112, 84, 60))
+    sheet = Image.new("L", page.size, 255).rotate(tilt, expand=True, resample=Image.BICUBIC)
+    desk.paste(page.rotate(tilt, expand=True, resample=Image.BICUBIC), (60, 60), sheet)
+    # Light falls off towards one corner.
+    down = Image.linear_gradient("L").resize(desk.size)
+    across = Image.linear_gradient("L").rotate(90).resize(desk.size)
+    shade = Image.blend(down, across, 0.5).point(lambda v: 150 + v * 105 // 255)
+    photo = ImageChops.multiply(desk, Image.merge("RGB", (shade, shade, shade)))
+    photo = photo.filter(ImageFilter.GaussianBlur(blur))
+    random.seed(jpg.name)
+    small = (photo.width // 2, photo.height // 2)
+    grain = Image.frombytes("L", small, random.randbytes(small[0] * small[1])).resize(photo.size)
+    photo = Image.blend(photo, Image.merge("RGB", (grain, grain, grain)), 0.05)
+    photo.rotate(turn, expand=True).save(jpg, quality=80)
+
+
+def write_answers(folder, rows):
+    with open(folder / "known-answers.csv", "w", newline="") as f:
         out = csv.writer(f, lineterminator="\n")
         out.writerow(["file", "biller", "amount", "bill_date", "due_date"])
-        for b in BILLS:
-            out.writerow([b["file"], b["biller"], b["amount"], b["bill_date"], b["due_date"] or ""])
-    print(f"Wrote {len(BILLS)} bills to {OUT}")
+        for file, b in rows:
+            out.writerow([file, b["biller"], b["amount"], b["bill_date"], b["due_date"] or ""])
+
+
+def main():
+    PHOTOS.mkdir(parents=True, exist_ok=True)
+    for index, bill in enumerate(BILLS):
+        draw(bill, OUT / bill["file"], A4 if index % 2 else letter)
+    write_answers(OUT, [(b["file"], b) for b in BILLS])
+
+    by_file = {b["file"]: b for b in BILLS}
+    answers = []
+    for photo, pdf, tilt, blur, turn in PHOTOS_OF_PDFS:
+        photograph(OUT / pdf, PHOTOS / photo, tilt, blur, turn)
+        if photo != "unreadable.jpg":
+            answers.append((photo, by_file[pdf]))
+    for bill in PHOTO_ONLY:
+        with tempfile.TemporaryDirectory() as folder:
+            draw(bill, Path(folder) / "page.pdf", letter)
+            photograph(Path(folder) / "page.pdf", PHOTOS / bill["file"], -2.5, 0.9, 0)
+        answers.append((bill["file"], bill))
+    write_answers(PHOTOS, answers)
+    print(f"Wrote {len(BILLS)} PDFs and {len(PHOTOS_OF_PDFS) + len(PHOTO_ONLY)} photos to {OUT}")
 
 
 if __name__ == "__main__":

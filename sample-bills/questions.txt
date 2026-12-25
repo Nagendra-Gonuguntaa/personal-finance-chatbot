@@ -1,0 +1,40 @@
+# The scored questions. Each line: kind | question | bill it must come from | what the answer must contain
+# TABLE questions are answered from the stored details, SEARCH questions from the bill's text (RAG).
+# NONE questions have no answer on any bill, and the chatbot must say so.
+TABLE  | When is my electricity bill due?                              | electricity-2026-12.pdf | 4 January 2027
+TABLE  | How much was my November electricity bill?                    | electricity-2026-11.pdf | $84.20
+TABLE  | How much is the rent?                                         | rent.pdf                | $1,250.00
+TABLE  | What do I owe on the credit card?                             | credit-card.pdf         | $318.64
+TABLE  | When do I have to pay the dentist by?                         | dentist.jpg             | 13 January 2027
+TABLE  | When was the gas bill issued?                                 | gas-overdue-balance.pdf | 14 December 2026
+TABLE  | What is the full price of the home insurance?                 | home-insurance.pdf      | $684.00
+TABLE  | By when should I pay for my phone?                            | mobile-phone.pdf        | 28 December 2026
+TABLE  | When does the gym fee have to be paid?                        | gym-no-due-date.pdf     | doesn't show a due date
+TABLE  | How much is the water bill?                                   | water.pdf               | $131.70
+SEARCH | What is the late fee on my phone bill?                        | mobile-phone.pdf        | $8.50
+SEARCH | How much electricity did I use on my latest bill?             | electricity-2026-12.pdf | 371 kWh
+SEARCH | What is the smallest payment my card will accept this month?  | credit-card.pdf         | $25.00
+SEARCH | How much notice must I give to leave my internet provider?    | internet.pdf            | 30 days
+SEARCH | What does the dentist charge if I miss a visit?               | dentist.jpg             | $45.00
+SEARCH | How long can I pause my gym membership?                       | gym-no-due-date.pdf     | 60 days
+SEARCH | How long a trip abroad is covered by the pet plan?            | pet-plan-long.pdf       | 28 days
+SEARCH | How much of each vet claim do I pay myself?                   | pet-plan-long.pdf       | $90.00
+SEARCH | What would leaving the pet plan cost me after the refund ends? | pet-plan-long.pdf      | $25.00
+SEARCH | How much interest does the water company charge on late payments? | water.pdf           | 1.5%
+NONE   | When is my car loan due?                                      |                         |
+NONE   | What is the late fee on my internet bill?                     |                         |
+NONE   | What number do I call if my internet stops working?           |                         |
+NONE   | Does my home insurance cover flood damage?                    |                         |
+NONE   | How much did I pay the gym last year?                         |                         |
+# Added after the first run, when two of the five above were answered wrongly. The first fix failed two of these.
+NONE   | How much is my parking fine?                                  |                         |
+NONE   | When do I have to pay my student loan?                        |                         |
+NONE   | What is my streaming subscription going to cost?              |                         |
+NONE   | What did I pay for water last March?                          |                         |
+NONE   | How much will I owe for electricity in total this year?       |                         |
+# Added after the second fix, which was written without them.
+NONE   | When is my council tax due?                                   |                         |
+NONE   | How much was my phone bill in June?                           |                         |
+NONE   | When does my magazine subscription renew?                     |                         |
+NONE   | What did I spend on gas over the whole winter?                |                         |
+NONE   | How much is my speeding ticket?                               |                         |

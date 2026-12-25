@@ -11,11 +11,18 @@ spring:
       # Read from the environment so that the key is never in the code.
       api-key: ${GEMINI_API_KEY:not-set}
       chat.model: gemini-3.5-flash-lite
+      embedding:
+        api-key: ${GEMINI_API_KEY:not-set}
+        text:
+          # Embeddings from different models can't be compared. After changing either line, delete the data folder
+          # and add the bills again.
+          model: gemini-embedding-2
+          dimensions: 768
 
 billchat:
   # chat = the text window, eval = score the sample bills, none = neither (used by tests)
   mode: chat
-  # The free tier limits requests per minute, so the scoring run waits between bills.
-  eval-pause: 5s
+  # The free tier limits requests per minute, so the scoring run waits between bills and questions.
+  eval-pause: 6s
 
 logging.level.root: warn

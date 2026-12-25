@@ -12,11 +12,12 @@ public class ChatWindow {
 
     private static final String HELP = """
             Commands:
-              add <file.pdf>   add a bill
+              add <file>       add a bill (PDF or JPEG)
               bills            list your bills
               help             show this again
               quit             leave
-            Anything else is a question, such as: When is my electricity bill due?""";
+            Anything else is a question, such as: When is my electricity bill due?
+            or: What is the late fee on my phone bill?""";
 
     private final BillService service;
     private final BufferedReader in;
@@ -58,7 +59,7 @@ public class ChatWindow {
             if (line.toLowerCase().startsWith("add ") && looksLikeFile(line.substring(4))) {
                 return added(service.add(pathFrom(line.substring(4))));
             }
-            return service.answer(line);
+            return show(service.answer(line));
         } catch (BillFileException e) {
             return e.getMessage();
         } catch (InvalidPathException e) {
@@ -66,8 +67,16 @@ public class ChatWindow {
         } catch (RuntimeException e) {
             // Shows the kind of failure only. The full message could repeat text from a bill.
             return "The AI service didn't answer properly (" + e.getClass().getSimpleName()
-                    + "). Check that GEMINI_API_KEY is set, or try again in a minute.";
+                    + "). Check that GEMINI_API_KEY is set, or try again later. The free tier has a limit per minute and per day.";
         }
+    }
+
+    private static String show(Answer answer) {
+        if (answer.fileName() == null) {
+            return answer.text();
+        }
+        String quote = answer.quote() == null ? "" : ": \"" + answer.quote().replaceAll("\\s+", " ") + "\"";
+        return answer.text() + "\n(From " + answer.fileName() + quote + ")";
     }
 
     /** So that "add up my bills" is a question and "add water.pdf" is a command. */

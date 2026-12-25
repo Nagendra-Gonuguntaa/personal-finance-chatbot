@@ -1,0 +1,3 @@
+# Used by --spring.profiles.active=eval. The database is in memory, so scoring never touches your own bills.
+spring.datasource.url: jdbc:h2:mem:eval
+billchat.mode: eval
