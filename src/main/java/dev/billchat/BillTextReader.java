@@ -13,6 +13,7 @@ public class BillTextReader {
 
     private static final int HEADER_AREA = 1024;
     private static final long MAX_BYTES = 10 * 1024 * 1024;
+    static final String TOO_BIG = "That file is over 10 MB, which is too big for a bill.";
 
     private final PdfTextReader pdfReader;
     private final JpegTextReader jpegReader;
@@ -25,7 +26,13 @@ public class BillTextReader {
     }
 
     public String read(Path file) {
-        byte[] bytes = load(file);
+        return read(load(file));
+    }
+
+    public String read(byte[] bytes) {
+        if (bytes.length > MAX_BYTES) {
+            throw new BillFileException(TOO_BIG);
+        }
         // Checks the content and not the name, because anyone can rename a file to end in .pdf.
         if (looksLikePdf(bytes)) {
             return masker.mask(pdfReader.read(bytes));
@@ -42,7 +49,7 @@ public class BillTextReader {
         }
         try {
             if (Files.size(file) > MAX_BYTES) {
-                throw new BillFileException("That file is over 10 MB, which is too big for a bill.");
+                throw new BillFileException(TOO_BIG);
             }
             return Files.readAllBytes(file);
         } catch (IOException e) {

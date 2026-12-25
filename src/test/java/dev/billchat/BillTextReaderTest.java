@@ -68,6 +68,12 @@ class BillTextReaderTest {
     }
 
     @Test
+    void refusesAFileThatIsTooBig() {
+        assertThatThrownBy(() -> reader.read(new byte[10 * 1024 * 1024 + 1])).isInstanceOf(BillFileException.class)
+                .hasMessage(BillTextReader.TOO_BIG);
+    }
+
+    @Test
     void explainsAMissingFile() {
         assertThatThrownBy(() -> reader.read(temp.resolve("nope.pdf"))).isInstanceOf(BillFileException.class)
                 .hasMessageContaining("can't find");

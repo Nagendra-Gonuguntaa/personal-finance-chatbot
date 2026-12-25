@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The browser refuses any script or style that isn't one of this site's own files. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+  <title>Bill chatbot</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Bill chatbot</h1>
+    <p>Use invented bills only. Bills and most questions are sent to Google's Gemini.</p>
+  </header>
+
+  <main>
+    <section class="bills" aria-labelledby="bills-heading">
+      <div class="bills-top">
+        <h2 id="bills-heading">Your bills</h2>
+        <button type="button" id="add-button">Add a bill</button>
+        <input type="file" id="file" accept=".pdf,.jpg,.jpeg" hidden>
+      </div>
+      <p id="bills-status" role="status"></p>
+      <ul id="bill-list"></ul>
+    </section>
+
+    <section class="chat" aria-label="Chat">
+      <div id="messages" role="log" tabindex="0" aria-label="Messages"></div>
+      <div id="suggestions">
+        <button type="button">What is due this month?</button>
+        <button type="button">When is my electricity bill due?</button>
+        <button type="button">What is the late fee on my phone bill?</button>
+      </div>
+      <form id="ask">
+        <label for="question" class="hidden-label">Your question</label>
+        <input id="question" autocomplete="off" maxlength="500" placeholder="Ask about your bills" required>
+        <button type="submit">Ask</button>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-heading">
+    <h2 id="delete-heading">Delete this bill?</h2>
+    <p id="delete-text"></p>
+    <form method="dialog">
+      <button value="cancel">Keep it</button>
+      <button value="delete" class="danger">Delete bill</button>
+    </form>
+  </dialog>
+
+  <template id="bill-template">
+    <li class="bill">
+      <div class="bill-head">
+        <h3 data-field="biller"></h3>
+        <button type="button" class="delete">Delete</button>
+      </div>
+      <dl>
+        <div><dt>Amount</dt><dd data-field="amount"></dd></div>
+        <div><dt>Due date</dt><dd data-field="dueDate"></dd></div>
+        <div><dt>Bill date</dt><dd data-field="billDate"></dd></div>
+      </dl>
+      <p class="file" data-field="fileName"></p>
+    </li>
+  </template>
+</body>
+</html>

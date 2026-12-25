@@ -1,6 +1,7 @@
 # Bill chatbot
 
-Add a bill as a PDF or a JPEG photo, then ask about it in plain English:
+Add a bill as a PDF or a JPEG photo on a small web page, then ask about it in plain English. You can ask about one bill, its
+small print or all your bills together:
 
 ```
 you> When do I have to pay the dentist by?
@@ -10,6 +11,11 @@ bot> You have to pay the Willowmere Dental bill by 13 January 2027.
 you> What does the dentist charge if I miss a visit?
 bot> Missed visits are charged at $45.00 unless you tell us 24 hours before.
 (From dentist.jpg: "Missed visits are charged at $45.00 unless you tell us 24 hours before.")
+
+you> What is due in January?
+bot> 1 bill is due in January (1 January 2027 to 31 January 2027), $165.50 in total:
+• Willowmere Dental: $165.50, due 13 January 2027
+(From dentist.jpg)
 ```
 
 **Use invented bills only.** The app has no login or encryption, and Google may use what is sent to Gemini's free tier.
@@ -24,7 +30,12 @@ export GEMINI_API_KEY=your-key          # Windows PowerShell: $env:GEMINI_API_KE
 java -jar target/bill-chatbot-0.1.0-SNAPSHOT.jar
 ```
 
-Then type `add sample-bills/photos/dentist.jpg` and ask a question. `help` lists the commands.
+Then open http://localhost:8080, add `sample-bills/photos/dentist.jpg` and ask a question. Only your own computer can open the
+page.
+
+To chat in the terminal instead, add `--spring.profiles.active=terminal` to the last command. `help` lists the commands.
+
+**Without a key:** `./mvnw spring-boot:test-run` starts the same page with a stand-in for Gemini. It only knows the sample bills.
 
 If you used the Sprint 1 version, delete the `data` folder and add your bills again so that their text can be searched.
 
@@ -65,12 +76,21 @@ explains the trade-off.
 3. `TextChunker` cuts the text into small pieces, and each one is embedded.
 4. `BillRepository` stores the details and the pieces in a local H2 database. The file itself is not kept.
 
-**Answering a question**
+**Answering a question about all bills**
+
+`AllBillsQuestion` recognises questions such as "What is due this week?" and works out the dates. `BillsDue` then lists and adds
+up every matching bill. This is plain Java, so no bill is missed and Gemini isn't used.
+
+**Answering any other question**
 
 1. The model works out which bill and which detail is meant. `BillLookup` finds the bill in plain Java.
 2. The four main details come from the table, so they are exact.
 3. Anything else goes through RAG. `PassageSearch` finds the three closest pieces, and the model answers from those alone.
 4. The answer is checked. An exact value must appear unchanged, and a RAG answer needs a quote that is really on the bill.
 
-Built with Spring Boot, Spring AI, PDFBox and H2. The models are set in `application.yml`.
+**Deleting a bill**
+
+This removes its details and its text from the database, and the answers that used it from the page.
+
+Built with Spring Boot, Spring AI, PDFBox and H2. The page is plain HTML, CSS and JavaScript. The models are set in `application.yml`.
 `tools/make_bills.py` regenerates the sample bills. The [sprint guides](docs) explain each decision.

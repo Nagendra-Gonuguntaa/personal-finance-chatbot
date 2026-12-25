@@ -39,6 +39,12 @@ public class BillRepository {
         return jdbc.sql("select * from bill order by id").query(BillRepository::toBill).list();
     }
 
+    /** Removes a bill, and with it every piece of its text. False when there is no such bill. */
+    public boolean delete(long id) {
+        // schema.sql says "on delete cascade", so the database deletes the bill's rows in the chunk table as well.
+        return jdbc.sql("delete from bill where id = ?").param(id).update() > 0;
+    }
+
     public List<Chunk> chunksOf(long billId) {
         return jdbc.sql("select * from chunk where bill_id = ? order by position")
                 .param(billId).query(BillRepository::toChunk).list();

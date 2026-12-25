@@ -43,6 +43,20 @@ class BillRepositoryTest {
     }
 
     @Test
+    void deletesABillWithItsTextAndLeavesTheOthers() {
+        BillDetails details = new BillDetails("Pebble Mobile", null, null, null);
+        Bill gone = bills.save("f.pdf", details, List.of(new Chunk(0, "gone", new float[] {1})));
+        Bill kept = bills.save("g.pdf", details, List.of(new Chunk(0, "kept", new float[] {1})));
+
+        assertThat(bills.delete(gone.id())).isTrue();
+
+        assertThat(bills.findAll()).contains(kept).doesNotContain(gone);
+        assertThat(bills.chunksOf(gone.id())).isEmpty();
+        assertThat(bills.chunksOf(kept.id())).hasSize(1);
+        assertThat(bills.delete(gone.id())).isFalse();
+    }
+
+    @Test
     void storesNothingWhenAChunkCannotBeSaved() {
         int before = bills.findAll().size();
         Chunk chunk = new Chunk(0, "same place twice", new float[] {1});

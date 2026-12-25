@@ -1,8 +1,11 @@
 spring:
   application.name: bill-chatbot
-  main:
-    banner-mode: off
-    web-application-type: none
+  main.banner-mode: off
+  servlet.multipart:
+    max-file-size: 10MB
+    max-request-size: 11MB
+    # Keeps an uploaded bill in memory. By default it would be written to a temporary file first.
+    file-size-threshold: 11MB
   datasource:
     url: jdbc:h2:file:./data/bills
   sql.init.mode: always
@@ -19,9 +22,16 @@ spring:
           model: gemini-embedding-2
           dimensions: 768
 
+server:
+  port: 8080
+  # Only this computer can open the page. There is no login, so anyone who could open it could read the bills.
+  address: 127.0.0.1
+  # Lets a file that is too big finish arriving, so that the page gets the message and not a broken connection.
+  tomcat.max-swallow-size: 100MB
+
 billchat:
-  # chat = the text window, eval = score the sample bills, none = neither (used by tests)
-  mode: chat
+  # web = the page, terminal = the text window, eval = score the sample bills, none = none of these (used by tests)
+  mode: web
   # The free tier limits requests per minute, so the scoring run waits between bills and questions.
   eval-pause: 6s
 

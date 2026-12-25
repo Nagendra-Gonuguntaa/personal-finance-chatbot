@@ -59,7 +59,8 @@ class ChatWindowTest {
 
     @Test
     void showsTheBillAndTheWordsAnAnswerCameFrom() throws IOException {
-        given(service.answer(anyString())).willReturn(new Answer("It's $8.50.", true, "phone.pdf",
+        given(service.answer(anyString())).willReturn(new Answer("It's $8.50.", true,
+                List.of(new Bill(1, "phone.pdf", new BillDetails("Pebble Mobile", null, null, null))),
                 "a late fee of\n$8.50", List.of()));
         assertThat(chat("late fee?\n")).contains("It's $8.50.\n(From phone.pdf: \"a late fee of $8.50\")");
     }

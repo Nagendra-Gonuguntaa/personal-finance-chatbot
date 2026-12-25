@@ -32,11 +32,11 @@ public enum Detail {
         };
     }
 
-    private static String format(BigDecimal amount) {
+    static String format(BigDecimal amount) {
         return amount == null ? null : String.format(Locale.ENGLISH, "$%,.2f", amount);
     }
 
-    private static String format(LocalDate date) {
+    static String format(LocalDate date) {
         return date == null ? null : DAY.format(date);
     }
 }
