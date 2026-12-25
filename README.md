@@ -1,14 +1,18 @@
 # Bill chatbot
 
-Add a bill as a PDF, then ask about it in plain English:
+Add a bill as a PDF or a JPEG photo, then ask about it in plain English:
 
 ```
-you> When is my electricity bill due?
-bot> The due date on your Harbour Light Electricity bill is 4 January 2027.
-(From electricity-2026-12.pdf)
+you> When do I have to pay the dentist by?
+bot> You have to pay the Willowmere Dental bill by 13 January 2027.
+(From dentist.jpg)
+
+you> What does the dentist charge if I miss a visit?
+bot> Missed visits are charged at $45.00 unless you tell us 24 hours before.
+(From dentist.jpg: "Missed visits are charged at $45.00 unless you tell us 24 hours before.")
 ```
 
-**Use invented bills only.** The app has no login or encryption, and Google may use text sent to Gemini's free tier.
+**Use invented bills only.** The app has no login or encryption, and Google may use what is sent to Gemini's free tier.
 
 ## Run it
 
@@ -20,26 +24,53 @@ export GEMINI_API_KEY=your-key          # Windows PowerShell: $env:GEMINI_API_KE
 java -jar target/bill-chatbot-0.1.0-SNAPSHOT.jar
 ```
 
-Then type `add sample-bills/water.pdf` and ask a question. `help` lists the commands.
+Then type `add sample-bills/photos/dentist.jpg` and ask a question. `help` lists the commands.
+
+If you used the Sprint 1 version, delete the `data` folder and add your bills again so that their text can be searched.
 
 ## Score it
 
 ```
-java -jar target/bill-chatbot-0.1.0-SNAPSHOT.jar --billchat.mode=eval
+java -jar target/bill-chatbot-0.1.0-SNAPSHOT.jar --spring.profiles.active=eval
 ```
 
-This reads the 10 invented bills in `sample-bills` and compares the 40 details with `known-answers.csv`.
-The target is 36. On 25 December 2026 it scored 38 with `gemini-3.5-flash-lite`. Both misses were billers returned in
-capitals, as printed in the bill's heading.
+This reads the invented bills in `sample-bills`, asks the 35 questions in `questions.txt` and compares everything with known
+answers. It uses a temporary database, so your own bills aren't touched. It takes about 7 minutes, because the free tier
+allowed 15 chat requests a minute when this was written. It also allowed 500 a day, enough for about five runs.
+
+Two runs on 25 December 2026 with `gemini-3.5-flash-lite` and `gemini-embedding-2`:
+
+| What is scored | Run 1 | Run 2 | Target |
+|---|---|---|---|
+| Details read from PDFs | 42 of 44 | 42 of 44 | 40 |
+| Details read from photos | 15 of 16 | 15 of 16 | 15 |
+| Unreadable photo refused | 1 of 1 | 1 of 1 | 1 |
+| Search found the passage | 9 of 10 | **8 of 10** | 9 |
+| Right answers from the right bill | 18 of 20 | 18 of 20 | 18 |
+| Says so when no bill has the answer | 15 of 15 | 15 of 15 | 15 |
+
+Run 2 missed the search target. In every search miss, the model had wrongly decided that no stored bill fitted the question, so
+no search was made. Each wrong answer was a "couldn't find that", not a wrong fact. The [Sprint 2 guide](docs/sprint-2-guide.md)
+explains the trade-off.
 
 ## How it works
 
-1. `PdfTextReader` gets the text out of the PDF and refuses files it can't use.
-2. `BillAi` asks the model for the biller, amount, bill date and due date.
-3. `DetailsChecker` drops any detail that breaks a rule. Missing details are shown as "not found", never guessed.
-4. `BillRepository` stores the details in a local H2 database. The PDF and its text are not kept.
-5. For a question, the model works out which bill and which detail is meant. `BillLookup` finds the bill in plain Java.
-6. The model words the answer. If its wording doesn't contain the exact stored value, the app gives the plain fact.
+![From a bill to a checked answer](docs/how-the-chatbot-works.png)
 
-Built with Spring Boot, Spring AI, PDFBox and H2. The model is set in `application.yml`.
-`tools/make_bills.py` regenerates the sample bills.
+**Adding a bill**
+
+1. `BillTextReader` gets the text: PDFBox for a PDF, Gemini for a photo. `AccountMasker` hides account numbers.
+2. The model picks out the biller, amount, bill date and due date. `DetailsChecker` drops any that break a rule, and a missing
+   detail is shown as "not found", never guessed.
+3. `TextChunker` cuts the text into small pieces, and each one is embedded.
+4. `BillRepository` stores the details and the pieces in a local H2 database. The file itself is not kept.
+
+**Answering a question**
+
+1. The model works out which bill and which detail is meant. `BillLookup` finds the bill in plain Java.
+2. The four main details come from the table, so they are exact.
+3. Anything else goes through RAG. `PassageSearch` finds the three closest pieces, and the model answers from those alone.
+4. The answer is checked. An exact value must appear unchanged, and a RAG answer needs a quote that is really on the bill.
+
+Built with Spring Boot, Spring AI, PDFBox and H2. The models are set in `application.yml`.
+`tools/make_bills.py` regenerates the sample bills. The [sprint guides](docs) explain each decision.

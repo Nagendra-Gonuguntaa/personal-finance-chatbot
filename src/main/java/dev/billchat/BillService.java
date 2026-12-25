@@ -13,34 +13,43 @@ import org.springframework.stereotype.Service;
 public class BillService {
 
     static final String NO_BILL = "I don't have a bill that answers that.";
-    static final String CANNOT_ANSWER_YET =
-            "I can't answer that yet. For now I know each bill's biller, amount, bill date and due date.";
+    static final String NO_TEXT = "I only kept the main details of that bill, because it was added by an older version. "
+            + "Close the app, delete the data folder and add your bills again.";
 
-    private final PdfTextReader pdfReader;
+    private final BillTextReader reader;
     private final BillAi ai;
     private final DetailsChecker checker;
     private final BillRepository bills;
     private final BillLookup lookup;
+    private final PeriodChecker periodChecker;
+    private final PassageSearch search;
+    private final PassageAnswerChecker answerChecker;
     private final Clock clock;
 
-    public BillService(PdfTextReader pdfReader, BillAi ai, DetailsChecker checker, BillRepository bills,
-            BillLookup lookup, Clock clock) {
-        this.pdfReader = pdfReader;
+    public BillService(BillTextReader reader, BillAi ai, DetailsChecker checker, BillRepository bills,
+            BillLookup lookup, PeriodChecker periodChecker, PassageSearch search, PassageAnswerChecker answerChecker,
+            Clock clock) {
+        this.reader = reader;
         this.ai = ai;
         this.checker = checker;
         this.bills = bills;
         this.lookup = lookup;
+        this.periodChecker = periodChecker;
+        this.search = search;
+        this.answerChecker = answerChecker;
         this.clock = clock;
     }
 
-    /** PDF to text, text to details, details checked, then stored. Only the details are kept, not the file or text. */
+    /** File to text, text to checked details and searchable pieces, then both stored. The file itself is not kept. */
     public Bill add(Path file) {
-        return bills.save(file.getFileName().toString(), readDetails(file));
+        String text = reader.read(file);
+        BillDetails details = checker.check(ai.readDetails(text), text);
+        return bills.save(file.getFileName().toString(), details, search.index(details.biller(), text));
     }
 
-    /** The same reading steps without storing anything, so the scoring run tests exactly what the chatbot does. */
+    /** The same reading steps without storing anything, for scoring. */
     public BillDetails readDetails(Path file) {
-        String text = pdfReader.read(file);
+        String text = reader.read(file);
         return checker.check(ai.readDetails(text), text);
     }
 
@@ -48,34 +57,61 @@ public class BillService {
         return bills.findAll();
     }
 
-    public String answer(String question) {
+    public Answer answer(String question) {
         List<Bill> stored = bills.findAll().stream().filter(bill -> bill.details().biller() != null).toList();
         if (stored.isEmpty()) {
-            return NO_BILL;
+            return Answer.noBill(NO_BILL);
         }
         QuestionRoute route = ai.route(question, stored);
-        Optional<Bill> found = lookup.find(stored, route.biller(), LocalDate.now(clock));
+        Optional<Bill> found = findBill(stored, route);
         if (found.isEmpty()) {
-            return NO_BILL;
+            return Answer.noBill(NO_BILL);
         }
-        if (route.detail() == null || route.detail() == Detail.OTHER) {
-            return CANNOT_ANSWER_YET;
-        }
-        return answerFrom(question, found.get(), route.detail());
+        // Exact facts about this bill come from the table. Everything else is looked for in the bill's text.
+        boolean inTable = route.detail() != null && route.detail() != Detail.OTHER
+                && periodChecker.fits(route.period(), found.get().details());
+        return inTable ? answerFromTable(question, found.get(), route.detail()) : answerFromText(question, found.get());
     }
 
-    private String answerFrom(String question, Bill bill, Detail detail) {
-        String source = "\n(From " + bill.fileName() + ")";
+    private Optional<Bill> findBill(List<Bill> stored, QuestionRoute route) {
+        // The AI sometimes returns a number when the question names no period, or one that isn't in the list. It only
+        // counts when the question names a period and the number is a stored bill from the same biller.
+        boolean namesAPeriod = route.period() != null && !route.period().isBlank() && route.billNumber() != null;
+        return stored.stream()
+                .filter(bill -> namesAPeriod && bill.id() == route.billNumber())
+                .filter(bill -> bill.details().biller().equalsIgnoreCase(route.biller()))
+                .findFirst()
+                .or(() -> lookup.find(stored, route.biller(), LocalDate.now(clock)));
+    }
+
+    private Answer answerFromTable(String question, Bill bill, Detail detail) {
         String biller = bill.details().biller();
         String value = detail.valueFrom(bill.details());
         if (value == null) {
-            return "Your " + biller + " bill doesn't show " + article(detail) + detail.label() + "." + source;
+            return Answer.fromTable("Your " + biller + " bill doesn't show " + article(detail) + detail.label() + ".",
+                    false, bill.fileName());
         }
         String fact = "The " + detail.label() + " on the " + biller + " bill is " + value + ".";
         String written = ai.writeAnswer(question, fact);
         // The AI only words the answer. If it changed or dropped the value, use the plain fact instead.
         boolean faithful = written != null && written.contains(value);
-        return (faithful ? written.strip() : fact) + source;
+        return Answer.fromTable(faithful ? written.strip() : fact, true, bill.fileName());
+    }
+
+    /** RAG: retrieve the closest passages, then have the AI answer from those alone. */
+    private Answer answerFromText(String question, Bill bill) {
+        List<Chunk> chunks = bills.chunksOf(bill.id());
+        if (chunks.isEmpty()) {
+            return Answer.notInText(NO_TEXT, bill.fileName(), List.of());
+        }
+        List<String> passages = search.find(question, chunks);
+        PassageAnswer raw = ai.answerFromPassages(question, passages);
+        String checked = answerChecker.check(raw, question, passages);
+        if (checked == null) {
+            return Answer.notInText("I couldn't find that on your " + bill.details().biller() + " bill.",
+                    bill.fileName(), passages);
+        }
+        return new Answer(checked, true, bill.fileName(), raw.quote().strip(), passages);
     }
 
     private static String article(Detail detail) {

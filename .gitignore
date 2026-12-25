@@ -11,3 +11,4 @@ __pycache__/
 *.jpg
 *.jpeg
 !sample-bills/*.pdf
+!sample-bills/photos/*.jpg

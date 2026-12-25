@@ -7,3 +7,12 @@ create table if not exists bill (
     bill_date date,
     due_date  date
 );
+
+-- The searchable copy of a bill's text, in small pieces. Account numbers are masked before anything is stored.
+create table if not exists chunk (
+    bill_id   bigint        not null references bill (id) on delete cascade,
+    position  int           not null,
+    text      varchar       not null,
+    embedding real array    not null,
+    primary key (bill_id, position)
+);
