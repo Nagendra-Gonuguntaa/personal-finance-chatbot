@@ -3,6 +3,8 @@ package dev.billchat;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
@@ -44,6 +46,16 @@ public class PassageSearch {
                 .limit(RESULTS)
                 .map(Chunk::text)
                 .toList();
+    }
+
+    /** The bill with the piece that best matches the question, for when nothing else says which bill is meant. */
+    public Optional<Bill> closestBill(String question, Map<Bill, List<Chunk>> chunksByBill) {
+        float[] asked = embedder.embedQuestion(question);
+        return chunksByBill.entrySet().stream()
+                .filter(entry -> !entry.getValue().isEmpty())
+                .max(Comparator.comparingDouble(entry -> entry.getValue().stream()
+                        .mapToDouble(chunk -> similarity(asked, chunk.embedding())).max().orElseThrow()))
+                .map(Map.Entry::getKey);
     }
 
     /** Cosine similarity: 1 when two embeddings point the same way, near 0 when they are unrelated. */

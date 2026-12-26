@@ -8,6 +8,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +36,19 @@ class PassageSearchTest {
         List<Chunk> chunks = search.index("Water", first + "\n" + second);
         assertThat(chunks).extracting(Chunk::text).containsExactly(first, second);
         assertThat(chunks).extracting(chunk -> chunk.embedding()[0]).containsExactly(1f, 2f);
+    }
+
+    @Test
+    void findsTheBillWithTheSingleBestPiece() {
+        given(embedder.embedQuestion("late fee?")).willReturn(new float[] {1, 0});
+        Bill phone = new Bill(1, "phone.pdf", null);
+        Bill gym = new Bill(2, "gym.pdf", null);
+        Bill empty = new Bill(3, "old.pdf", null);
+        assertThat(search.closestBill("late fee?", Map.of(
+                phone, List.of(chunk("unrelated", 0, 1), chunk("same", 1, 0)),
+                gym, List.of(chunk("close", 1, 1), chunk("close", 1, 1)),
+                empty, List.of()))).contains(phone);
+        assertThat(search.closestBill("late fee?", Map.of(empty, List.of()))).isEmpty();
     }
 
     @Test
