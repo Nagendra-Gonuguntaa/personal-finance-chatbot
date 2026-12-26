@@ -78,17 +78,19 @@ month in the question with the dates on the bill. A rule that code can check is 
 
 | | First version | First fix | Second fix | With Java check | Less cautious (final) |
 |---|---|---|---|---|---|
-| Says so when no bill has the answer | 3 of 5 | 6 of 10 | 14 of 15 | 15 and 15 of 15 | 15 and 15 of 15 |
-| Right answers | 20 of 20 | 20 of 20 | 19 of 20 | 18 and 18 of 20 | 18 and 19 of 20 |
-| Search found the passage | 10 of 10 | 10 of 10 | 9 of 10 | 9 and 8 of 10 | 9 and 9 of 10 |
+| Says so when no bill has the answer | 3 of 5 | 6 of 10 | 14 of 15 | 15 and 15 of 15 | 15, 15 and 15 of 15 |
+| Right answers | 20 of 20 | 20 of 20 | 19 of 20 | 18 and 18 of 20 | 18, 19 and 17 of 20 |
+| Search found the passage | 10 of 10 | 10 of 10 | 9 of 10 | 9 and 8 of 10 | 9, 9 and 8 of 10 |
 
-The last two versions were each scored twice.
+The version with the Java check was scored twice and the final one three times. The last run also included the Sprint 3 code,
+which leaves the prompts unchanged.
 
 **The price was caution.** After the Java check, the chatbot sometimes said that no bill fits when one does, and one run missed
 the search target of 9. The prompt told the model to choose no biller "if you are unsure", so it did. The final version drops
-those words and says that a question may name something the company's service includes. Both runs then met every target.
+those words and says that a question may name something the company's service includes. The first two runs then met every target, but the third missed search and right answers by one
+each.
 
-The gain is small, and two runs can't prove it. "How much of each vet claim do I pay myself?" doesn't name the pet plan, and
+So there is no clear gain: the scores before and after overlap. "How much of each vet claim do I pay myself?" doesn't name the pet plan, and
 it is still missed in every run. For bills, "I don't have that" is a safer mistake than a wrong due date, but it is still a
 mistake. Tightening one score and loosening another is normal, and is why both are measured.
 
@@ -119,6 +121,6 @@ Change one number, run the scoring again and explain the result. This is the qui
 ## Finishing the sprint
 
 1. All tests pass: `./mvnw test`.
-2. The scoring run meets its targets. Both final runs did.
+2. The scoring run meets its targets. Two of the three final runs did, and the third missed two targets by one.
 3. The demonstration works: add `sample-bills/photos/dentist.jpg`, then ask when it is due and what a missed visit costs.
 4. NG has reviewed the code.
