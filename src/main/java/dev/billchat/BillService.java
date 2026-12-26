@@ -4,7 +4,9 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -65,7 +67,8 @@ public class BillService {
         QuestionRoute route = ai.route(question, stored);
         Optional<Bill> found = findBill(stored, route);
         if (found.isEmpty()) {
-            return Answer.noBill(NO_BILL);
+            // An exact fact is only ever given for a bill that is clearly the one meant.
+            return route.detail() == Detail.OTHER ? answerFromClosestBill(question, stored) : Answer.noBill(NO_BILL);
         }
         // Exact facts about this bill come from the table. Everything else is looked for in the bill's text.
         boolean inTable = route.detail() != null && route.detail() != Detail.OTHER
@@ -105,13 +108,32 @@ public class BillService {
             return Answer.notInText(NO_TEXT, bill.fileName(), List.of());
         }
         List<String> passages = search.find(question, chunks);
-        PassageAnswer raw = ai.answerFromPassages(question, passages);
+        // The label lets the AI refuse when this is the wrong biller, such as a phone bill for a car loan question.
+        List<String> labelled = passages.stream().map(text -> "[" + bill.details().biller() + "] " + text).toList();
+        PassageAnswer raw = ai.answerFromPassages(question, labelled);
         String checked = answerChecker.check(raw, question, passages);
         if (checked == null) {
             return Answer.notInText("I couldn't find that on your " + bill.details().biller() + " bill.",
                     bill.fileName(), passages);
         }
         return new Answer(checked, true, bill.fileName(), raw.quote().strip(), passages);
+    }
+
+    /**
+     * For a question that doesn't say whose bill it means, such as "How much of each vet claim do I pay myself?". The
+     * search compares it with each biller's current bill, and the closest one is tried.
+     */
+    private Answer answerFromClosestBill(String question, List<Bill> stored) {
+        LocalDate today = LocalDate.now(clock);
+        Map<Bill, List<Chunk>> chunksByBill = stored.stream()
+                .map(bill -> lookup.find(stored, bill.details().biller(), today).orElse(bill))
+                .distinct()
+                .collect(Collectors.toMap(bill -> bill, bill -> bills.chunksOf(bill.id())));
+        return search.closestBill(question, chunksByBill)
+                .map(bill -> answerFromText(question, bill))
+                .filter(Answer::found)
+                // Naming a bill that was only a guess would be confusing, so a miss says that no bill fits.
+                .orElse(Answer.noBill(NO_BILL));
     }
 
     private static String article(Detail detail) {

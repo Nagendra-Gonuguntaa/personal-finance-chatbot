@@ -76,16 +76,35 @@ more new questions were added, and it got 14 of 15.
 **The last one was fixed in Java.** Asked for June's phone bill, it gave December's amount. `PeriodChecker` now compares the
 month in the question with the dates on the bill. A rule that code can check is better than one more line in a prompt.
 
-| | First version | First fix | Second fix | Final, run 1 | Final, run 2 |
+| | First version | First fix | Second fix | With Java check | Less cautious (final) |
 |---|---|---|---|---|---|
-| Says so when no bill has the answer | 3 of 5 | 6 of 10 | 14 of 15 | 15 of 15 | 15 of 15 |
-| Right answers | 20 of 20 | 20 of 20 | 19 of 20 | 18 of 20 | 18 of 20 |
-| Search found the passage | 10 of 10 | 10 of 10 | 9 of 10 | 9 of 10 | 8 of 10 |
+| Says so when no bill has the answer | 3 of 5 | 6 of 10 | 14 of 15 | 15 and 15 of 15 | 15, 15 and 15 of 15 |
+| Right answers | 20 of 20 | 20 of 20 | 19 of 20 | 18 and 18 of 20 | 18, 19 and 17 of 20 |
+| Search found the passage | 10 of 10 | 10 of 10 | 9 of 10 | 9 and 8 of 10 | 9, 9 and 8 of 10 |
 
-**The price is caution.** It now sometimes says that no bill fits when one does. "How much of each vet claim do I pay myself?"
-doesn't name the pet plan, and it was missed three times out of three. Run 2 missed the search target because of this. For
-bills, "I couldn't find that" is a safer mistake than a wrong due date, but it is still a mistake and is the first thing to
-improve next. Tightening one score and loosening another is normal, and is why both are measured.
+The version with the Java check was scored twice and the final one three times. The last run also included the Sprint 3 code,
+which leaves the prompts unchanged.
+
+**The price was caution.** After the Java check, the chatbot sometimes said that no bill fits when one does, and one run missed
+the search target of 9. The prompt told the model to choose no biller "if you are unsure", so it did. The final version drops
+those words and says that a question may name something the company's service includes. The first two runs then met every target, but the third missed search and right answers by one
+each.
+
+So there is no clear gain: the scores before and after overlap. "How much of each vet claim do I pay myself?" doesn't name the pet plan, and
+it is still missed in every run. For bills, "I don't have that" is a safer mistake than a wrong due date, but it is still a
+mistake. Tightening one score and loosening another is normal, and is why both are measured.
+
+**A better fix than another prompt.** The router has to pick a bill from billers' names alone, and nothing in "Quillhaven Pet
+Plan" mentions vet claims. The text of the bill does. So when a question is about small print and the router picks no bill,
+`PassageSearch.closestBill` compares the question with each biller's current bill and tries the closest one. This is what RAG
+is good at.
+
+Two rules keep it honest. A due date or an amount is never given for a bill found this way, only small print with a checked
+quote. Each passage is also labelled with its biller, so it can refuse to give a phone bill's late fee for a car
+loan.
+
+On 12 trial questions, all 5 with an answer were right, including vet claims, and all 7 without one were refused. This is a
+small trial, not a full scoring run, and the table above is from before this change.
 
 Two lessons:
 
@@ -114,6 +133,6 @@ Change one number, run the scoring again and explain the result. This is the qui
 ## Finishing the sprint
 
 1. All tests pass: `./mvnw test`.
-2. The scoring run meets its targets. One of the two final runs did, and the other missed search by one.
+2. The scoring run meets its targets. Two of the three final runs did, and the third missed two targets by one.
 3. The demonstration works: add `sample-bills/photos/dentist.jpg`, then ask when it is due and what a missed visit costs.
 4. NG has reviewed the code.
