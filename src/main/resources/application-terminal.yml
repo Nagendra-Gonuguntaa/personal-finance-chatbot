@@ -1,0 +1,3 @@
+# Used by --spring.profiles.active=terminal: the chat as plain text, without the web page.
+spring.main.web-application-type: none
+billchat.mode: terminal

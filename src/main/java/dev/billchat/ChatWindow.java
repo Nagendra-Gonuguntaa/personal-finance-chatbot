@@ -6,6 +6,7 @@ import java.io.PrintStream;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** The plain text chat. "add" and "bills" are commands, and anything else is treated as a question. */
 public class ChatWindow {
@@ -17,7 +18,8 @@ public class ChatWindow {
               help             show this again
               quit             leave
             Anything else is a question, such as: When is my electricity bill due?
-            or: What is the late fee on my phone bill?""";
+            or: What is the late fee on my phone bill?
+            or: What is due this month?""";
 
     private final BillService service;
     private final BufferedReader in;
@@ -72,11 +74,12 @@ public class ChatWindow {
     }
 
     private static String show(Answer answer) {
-        if (answer.fileName() == null) {
+        if (answer.bills().isEmpty()) {
             return answer.text();
         }
+        String files = answer.bills().stream().map(Bill::fileName).collect(Collectors.joining(", "));
         String quote = answer.quote() == null ? "" : ": \"" + answer.quote().replaceAll("\\s+", " ") + "\"";
-        return answer.text() + "\n(From " + answer.fileName() + quote + ")";
+        return answer.text() + "\n(From " + files + quote + ")";
     }
 
     /** So that "add up my bills" is a question and "add water.pdf" is a command. */

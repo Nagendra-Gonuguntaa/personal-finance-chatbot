@@ -15,7 +15,8 @@ class ScoredQuestionTest {
     private static final ScoredQuestion LATE_FEE = new ScoredQuestion(Kind.SEARCH, "Late fee?", "phone.pdf", "$8.50");
 
     private static Answer answer(String text, String file, String... searched) {
-        return new Answer(text, true, file, null, List.of(searched));
+        Bill bill = new Bill(1, file, new BillDetails("Biller", null, null, null));
+        return new Answer(text, true, List.of(bill), null, List.of(searched));
     }
 
     @Test

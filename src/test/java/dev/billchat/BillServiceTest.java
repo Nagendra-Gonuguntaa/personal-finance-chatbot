@@ -41,7 +41,7 @@ class BillServiceTest {
         service = new BillService(
                 new BillTextReader(new PdfTextReader(), new JpegTextReader(ai), new AccountMasker()),
                 ai, checker, bills, lookup, new PeriodChecker(), search, new PassageAnswerChecker(),
-                Clock.systemUTC());
+                new AllBillsQuestion(), new BillsDue(), Clock.systemUTC());
     }
 
     private void theQuestionIsAbout(BillDetails details, Detail detail) {
@@ -70,7 +70,7 @@ class BillServiceTest {
         theQuestionIsAbout(WATER, Detail.DUE_DATE);
         given(ai.writeAnswer(anyString(), anyString())).willReturn("It's due on 8 January 2027.");
         assertThat(service.answer("When is water due?"))
-                .isEqualTo(Answer.fromTable("It's due on 8 January 2027.", true, "bill.pdf"));
+                .isEqualTo(Answer.fromTable("It's due on 8 January 2027.", true, new Bill(1, "bill.pdf", WATER)));
     }
 
     @Test
@@ -132,6 +132,13 @@ class BillServiceTest {
         assertThat(service.answer("When is water due?").fileName()).isEqualTo("december.pdf");
     }
 
+    @Test
+    void answersAboutEveryBillWithoutTheAi() {
+        given(bills.findAll()).willReturn(List.of(new Bill(1, "water.pdf", WATER)));
+        assertThat(service.answer("What is due in January 2027?").text()).contains("$131.70 in total");
+        verify(ai, never()).route(anyString(), any());
+    }
+
     private void theSearchFinds(String passage, PassageAnswer raw) {
         List<Chunk> chunks = List.of(new Chunk(0, passage, new float[] {1}));
         given(bills.chunksOf(1)).willReturn(chunks);
@@ -145,7 +152,7 @@ class BillServiceTest {
         theSearchFinds("Interest of 1.5% a month applies.",
                 new PassageAnswer("Interest of 1.5% a month", true, "It's 1.5% a month."));
         assertThat(service.answer("What's the interest on water?")).isEqualTo(new Answer("It's 1.5% a month.", true,
-                "bill.pdf", "Interest of 1.5% a month", List.of("Interest of 1.5% a month applies.")));
+                List.of(new Bill(1, "bill.pdf", WATER)), "Interest of 1.5% a month", List.of("Interest of 1.5% a month applies.")));
     }
 
     @Test
