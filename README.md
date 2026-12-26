@@ -18,6 +18,8 @@ bot> 1 bill is due in January (1 January 2027 to 31 January 2027), $165.50 in to
 (From dentist.jpg)
 ```
 
+![The web page, with the bills on the left and the chat on the right](docs/web-page.png)
+
 **Use invented bills only.** The app has no login or encryption, and Google may use what is sent to Gemini's free tier.
 
 ## Run it

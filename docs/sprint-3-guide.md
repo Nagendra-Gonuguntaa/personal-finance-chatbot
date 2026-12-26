@@ -57,6 +57,29 @@ Read the code in this order: `BillController`, `AllBillsQuestion`, `BillsDue`, `
 - **Two kinds of web test.** `ErrorMessagesTest` starts only the web layer, with a fake `BillService`, so it can make it fail on
   demand. `WebPageTest` starts the whole app and replaces only Gemini and today's date.
 
+## What the scoring found
+
+The 35 questions were scored once on 26 December 2026, with this sprint's code and the fix that makes the chatbot less
+cautious (pull request 4) together. Runs 1 and 2 are the same fix without this sprint's code.
+
+| | Run 1 | Run 2 | Run 3, with Sprint 3 | Target |
+|---|---|---|---|---|
+| Details read from PDFs | 42 of 44 | 42 of 44 | 42 of 44 | 40 |
+| Details read from photos | 15 of 16 | 15 of 16 | 15 of 16 | 15 |
+| Search found the passage | 9 of 10 | 9 of 10 | **8 of 10** | 9 |
+| Right answers | 18 of 20 | 19 of 20 | **17 of 20** | 18 |
+| Says so when no bill has the answer | 15 of 15 | 15 of 15 | 15 of 15 | 15 |
+
+Run 3 missed two targets by one. Two of its three misses had also happened in runs 1 or 2. The new one was "How much interest
+does the water company charge on late payments?", where it said that no bill fits.
+
+**Did this sprint cause it?** Probably not. What is sent to Gemini was compared with and without this sprint: the prompts, the
+JSON schemas and the AI library are identical. Asked three more times on the page, with five bills stored instead of twelve,
+the same question was answered correctly each time. Gemini's answers vary between runs, and this score is close enough to its
+target to fall on either side.
+
+The lesson is to be suspicious of a pass as well. Two good runs made the fix look finished, and the third shows it isn't.
+
 ## Try it yourself
 
 1. Run `./mvnw spring-boot:test-run` and open http://localhost:8080. This uses the stand-in, so it needs no key. It only knows the
@@ -80,6 +103,6 @@ Read the code in this order: `BillController`, `AllBillsQuestion`, `BillsDue`, `
 ## Finishing the sprint
 
 1. All tests pass: `./mvnw test`.
-2. The scoring run has been repeated with Gemini, and no score has dropped.
-3. The page has been checked with Gemini in a browser, not only with the stand-in.
+2. The scoring run has been repeated with Gemini. This is done, but two scores dropped by one, as described above.
+3. The page has been checked with Gemini in a browser, not only with the stand-in. This is done, and every answer was right.
 4. NG has reviewed the code.
