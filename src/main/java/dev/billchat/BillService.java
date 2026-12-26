@@ -108,7 +108,9 @@ public class BillService {
             return Answer.notInText(NO_TEXT, bill.fileName(), List.of());
         }
         List<String> passages = search.find(question, chunks);
-        PassageAnswer raw = ai.answerFromPassages(question, bill.details().biller(), passages);
+        // The label lets the AI refuse when this is the wrong biller, such as a phone bill for a car loan question.
+        List<String> labelled = passages.stream().map(text -> "[" + bill.details().biller() + "] " + text).toList();
+        PassageAnswer raw = ai.answerFromPassages(question, labelled);
         String checked = answerChecker.check(raw, question, passages);
         if (checked == null) {
             return Answer.notInText("I couldn't find that on your " + bill.details().biller() + " bill.",

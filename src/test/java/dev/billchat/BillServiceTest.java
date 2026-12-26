@@ -136,7 +136,7 @@ class BillServiceTest {
         List<Chunk> chunks = List.of(new Chunk(0, passage, new float[] {1}));
         given(bills.chunksOf(1)).willReturn(chunks);
         given(search.find(anyString(), any())).willReturn(List.of(passage));
-        given(ai.answerFromPassages(anyString(), anyString(), any())).willReturn(raw);
+        given(ai.answerFromPassages(anyString(), any())).willReturn(raw);
     }
 
     @Test
@@ -196,6 +196,6 @@ class BillServiceTest {
         theQuestionIsAbout(WATER, Detail.OTHER);
         given(bills.chunksOf(1)).willReturn(List.of());
         assertThat(service.answer("What's the late fee on water?").text()).isEqualTo(BillService.NO_TEXT);
-        verify(ai, never()).answerFromPassages(anyString(), anyString(), any());
+        verify(ai, never()).answerFromPassages(anyString(), any());
     }
 }

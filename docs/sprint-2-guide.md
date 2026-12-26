@@ -100,7 +100,7 @@ Plan" mentions vet claims. The text of the bill does. So when a question is abou
 is good at.
 
 Two rules keep it honest. A due date or an amount is never given for a bill found this way, only small print with a checked
-quote. The answering step is also told whose bill it is reading, so it can refuse to give a phone bill's late fee for a car
+quote. Each passage is also labelled with its biller, so it can refuse to give a phone bill's late fee for a car
 loan.
 
 On 12 trial questions, all 5 with an answer were right, including vet claims, and all 7 without one were refused. This is a

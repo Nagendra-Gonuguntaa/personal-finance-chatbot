@@ -20,6 +20,6 @@ public interface BillAi {
     /** Words an answer from one fact that has already been looked up. */
     String writeAnswer(String question, String fact);
 
-    /** Answers from passages of this biller's bill, with the words it relied on. */
-    PassageAnswer answerFromPassages(String question, String biller, List<String> passages);
+    /** Answers from passages of one bill, each labelled with its biller, with the words it relied on. */
+    PassageAnswer answerFromPassages(String question, List<String> passages);
 }
