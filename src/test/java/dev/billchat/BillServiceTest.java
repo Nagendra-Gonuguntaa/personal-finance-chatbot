@@ -136,7 +136,7 @@ class BillServiceTest {
         List<Chunk> chunks = List.of(new Chunk(0, passage, new float[] {1}));
         given(bills.chunksOf(1)).willReturn(chunks);
         given(search.find(anyString(), any())).willReturn(List.of(passage));
-        given(ai.answerFromPassages(anyString(), any())).willReturn(raw);
+        given(ai.answerFromPassages(anyString(), anyString(), any())).willReturn(raw);
     }
 
     @Test
@@ -168,11 +168,34 @@ class BillServiceTest {
         assertThat(answer.text()).isEqualTo("I couldn't find that on your Clearbrook Water bill.");
     }
 
+    private void theQuestionNamesNoBill(PassageAnswer raw) {
+        Bill gym = new Bill(1, "gym.pdf", GYM);
+        given(bills.findAll()).willReturn(List.of(gym));
+        given(ai.route(anyString(), any())).willReturn(new QuestionRoute("freezing", "", "", null, Detail.OTHER));
+        given(lookup.find(any(), any(), any())).willReturn(Optional.empty(), Optional.of(gym));
+        given(search.closestBill(anyString(), any())).willReturn(Optional.of(gym));
+        theSearchFinds("You can freeze for 60 days.", raw);
+    }
+
+    @Test
+    void searchesEveryBillWhenTheQuestionNamesNone() {
+        theQuestionNamesNoBill(new PassageAnswer("freeze for 60 days", true, "Up to 60 days."));
+        Answer answer = service.answer("How long can I freeze for?");
+        assertThat(answer.text()).isEqualTo("Up to 60 days.");
+        assertThat(answer.fileName()).isEqualTo("gym.pdf");
+    }
+
+    @Test
+    void doesNotNameABillThatWasOnlyAGuess() {
+        theQuestionNamesNoBill(new PassageAnswer("", false, ""));
+        assertThat(service.answer("How do I renew my magazine?")).isEqualTo(Answer.noBill(BillService.NO_BILL));
+    }
+
     @Test
     void explainsWhyABillFromSprint1CannotBeSearched() {
         theQuestionIsAbout(WATER, Detail.OTHER);
         given(bills.chunksOf(1)).willReturn(List.of());
         assertThat(service.answer("What's the late fee on water?").text()).isEqualTo(BillService.NO_TEXT);
-        verify(ai, never()).answerFromPassages(anyString(), any());
+        verify(ai, never()).answerFromPassages(anyString(), anyString(), any());
     }
 }

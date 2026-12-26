@@ -94,6 +94,18 @@ So there is no clear gain: the scores before and after overlap. "How much of eac
 it is still missed in every run. For bills, "I don't have that" is a safer mistake than a wrong due date, but it is still a
 mistake. Tightening one score and loosening another is normal, and is why both are measured.
 
+**A better fix than another prompt.** The router has to pick a bill from billers' names alone, and nothing in "Quillhaven Pet
+Plan" mentions vet claims. The text of the bill does. So when a question is about small print and the router picks no bill,
+`PassageSearch.closestBill` compares the question with each biller's current bill and tries the closest one. This is what RAG
+is good at.
+
+Two rules keep it honest. A due date or an amount is never given for a bill found this way, only small print with a checked
+quote. The answering step is also told whose bill it is reading, so it can refuse to give a phone bill's late fee for a car
+loan.
+
+On 12 trial questions, all 5 with an answer were right, including vet claims, and all 7 without one were refused. This is a
+small trial, not a full scoring run, and the table above is from before this change.
+
 Two lessons:
 
 - When a prompt change doesn't work, look at exactly what is sent before you reword it again.

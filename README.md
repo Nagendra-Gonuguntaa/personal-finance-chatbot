@@ -49,8 +49,9 @@ Three runs on 26 December 2026 with `gemini-3.5-flash-lite` and `gemini-embeddin
 | Right answers from the right bill | 18 of 20 | 19 of 20 | **17 of 20** | 18 |
 | Says so when no bill has the answer | 15 of 15 | 15 of 15 | 15 of 15 | 15 |
 
-Run 3 missed two targets by one. It also included the Sprint 3 code, which leaves the prompts unchanged. Every wrong answer was a "couldn't find that" or "I don't have a bill", not a wrong fact. The
-[Sprint 2 guide](docs/sprint-2-guide.md) explains the trade-off between caution and answering.
+These runs are from before the search across all billers was added, and it has not been fully scored yet. Run 3 missed two
+targets by one. It also included the Sprint 3 code, which leaves the prompts unchanged. Every wrong answer was a "couldn't find that" or
+"I don't have a bill", not a wrong fact. The [Sprint 2 guide](docs/sprint-2-guide.md) explains the trade-off between caution and answering.
 
 ## How it works
 
@@ -66,7 +67,8 @@ Run 3 missed two targets by one. It also included the Sprint 3 code, which leave
 
 **Answering a question**
 
-1. The model works out which bill and which detail is meant. `BillLookup` finds the bill in plain Java.
+1. The model works out which bill and which detail is meant. `BillLookup` finds the bill in plain Java. If the question is
+   about small print and names no bill, the closest match across all billers is tried.
 2. The four main details come from the table, so they are exact.
 3. Anything else goes through RAG. `PassageSearch` finds the three closest pieces, and the model answers from those alone.
 4. The answer is checked. An exact value must appear unchanged, and a RAG answer needs a quote that is really on the bill.
