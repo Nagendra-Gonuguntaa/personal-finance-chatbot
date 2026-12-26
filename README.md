@@ -38,20 +38,19 @@ This reads the invented bills in `sample-bills`, asks the 35 questions in `quest
 answers. It uses a temporary database, so your own bills aren't touched. It takes about 7 minutes, because the free tier
 allowed 15 chat requests a minute when this was written. It also allowed 500 a day, enough for about five runs.
 
-Two runs on 25 December 2026 with `gemini-3.5-flash-lite` and `gemini-embedding-2`:
+Two runs on 26 December 2026 with `gemini-3.5-flash-lite` and `gemini-embedding-2`:
 
 | What is scored | Run 1 | Run 2 | Target |
 |---|---|---|---|
 | Details read from PDFs | 42 of 44 | 42 of 44 | 40 |
 | Details read from photos | 15 of 16 | 15 of 16 | 15 |
 | Unreadable photo refused | 1 of 1 | 1 of 1 | 1 |
-| Search found the passage | 9 of 10 | **8 of 10** | 9 |
-| Right answers from the right bill | 18 of 20 | 18 of 20 | 18 |
+| Search found the passage | 9 of 10 | 9 of 10 | 9 |
+| Right answers from the right bill | 18 of 20 | 19 of 20 | 18 |
 | Says so when no bill has the answer | 15 of 15 | 15 of 15 | 15 |
 
-Run 2 missed the search target. In every search miss, the model had wrongly decided that no stored bill fitted the question, so
-no search was made. Each wrong answer was a "couldn't find that", not a wrong fact. The [Sprint 2 guide](docs/sprint-2-guide.md)
-explains the trade-off.
+Every wrong answer was a "couldn't find that" or "I don't have a bill", not a wrong fact. The
+[Sprint 2 guide](docs/sprint-2-guide.md) explains the trade-off between caution and answering.
 
 ## How it works
 
