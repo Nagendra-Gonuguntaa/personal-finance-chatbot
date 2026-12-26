@@ -40,9 +40,10 @@ class SpringAiBillAi implements BillAi {
             You sort questions about a person's bills. You are given the stored bills and one question. Return:
             - subject: the company, product or kind of bill that the question names, in its own words.
             - period: the time the question names, such as "November" or "last year". Empty if it names none.
-            - biller: the biller from the list that provides that subject, copied exactly. A question may describe the
-              bill by its type, such as "power bill". Return an empty string if no biller in the list provides it, or if
-              you are unsure. A missing bill is normal, so never settle for the nearest one.
+            - biller: the biller from the list that provides that subject, copied exactly. A question may describe
+              the bill by its type, such as "power bill", or name something that the company's service includes. Return
+              an empty string if no biller in the list provides it. A missing bill is normal, so never settle for one
+              that provides something else.
             - billNumber: the number of the bill in the list, only if the period or the question says which one it means.
               Otherwise leave it out.
             - detail: what is asked for. AMOUNT is the full amount to pay on this bill, BILL_DATE the day it was issued,
