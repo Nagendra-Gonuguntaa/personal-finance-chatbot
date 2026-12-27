@@ -44,5 +44,5 @@ shows what the app can do and not how often. The scores are for that.
 
 1. All tests pass on `main`: 171 of 171.
 2. The demo is recorded with the real Gemini, and its four answers are right.
-3. The final scores are in the README. This waits for the next scoring runs.
+3. The final scores are in the README. Both runs on 27 December 2026 met every target.
 4. NG has reviewed the README and can explain each line of "What it shows".

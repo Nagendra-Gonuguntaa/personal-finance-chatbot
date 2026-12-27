@@ -18,20 +18,20 @@ This is a real recording with the real Gemini, at normal speed. Only the caption
 
 ## Scores
 
-Three runs on 26 December 2026 with `gemini-3.5-flash-lite` and `gemini-embedding-2`:
+Two runs of the finished app on 27 December 2026, with `gemini-3.5-flash-lite` and `gemini-embedding-2`:
 
 <!-- scores:start -->
-| What is scored | Run 1 | Run 2 | Run 3 | Target |
-|---|---|---|---|---|
-| Details read from PDFs | 42 of 44 | 42 of 44 | 42 of 44 | 40 |
-| Details read from photos | 15 of 16 | 15 of 16 | 15 of 16 | 15 |
-| Unreadable photo refused | 1 of 1 | 1 of 1 | 1 of 1 | 1 |
-| Search found the passage | 9 of 10 | 9 of 10 | **8 of 10** | 9 |
-| Right answers from the right bill | 18 of 20 | 19 of 20 | **17 of 20** | 18 |
-| Says so when no bill has the answer | 15 of 15 | 15 of 15 | 15 of 15 | 15 |
+| What is scored | Run 1 | Run 2 | Target |
+|---|---|---|---|
+| Details read from PDFs | 42 of 44 | 42 of 44 | 40 |
+| Details read from photos | 15 of 16 | 15 of 16 | 15 |
+| Unreadable photo refused | 1 of 1 | 1 of 1 | 1 |
+| Search found the passage | 10 of 10 | 10 of 10 | 9 |
+| Right answers from the right bill | 19 of 20 | 20 of 20 | 18 |
+| Says so when no bill has the answer | 15 of 15 | 15 of 15 | 15 |
 
-These runs are from before the search across all billers was added, and it has not been fully scored yet. Run 3 missed two
-targets by one. Every wrong answer was a "couldn't find that" or "I don't have a bill", not a wrong fact.
+Every target was met in both runs. The one wrong answer was a "couldn't find that", not a wrong fact. The missed details are
+company names that came back in capitals, as those bills print them.
 <!-- scores:end -->
 
 The bills are invented and tidy, and some of the questions helped to shape the fixes, so expect lower scores on real bills. The
