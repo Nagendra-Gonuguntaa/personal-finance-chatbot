@@ -1,99 +1,123 @@
 # Bill chatbot
 
-Add a bill as a PDF or a JPEG photo on a small web page, then ask about it in plain English. You can ask about one bill, its
-small print or all your bills together:
+Add a bill as a PDF or a JPEG photo, then ask about it in plain English. You can ask about one bill, its small print or all your
+bills together. Built with Java 21, Spring Boot, Spring AI and Google's Gemini.
 
-```
-you> When do I have to pay the dentist by?
-bot> You have to pay the Willowmere Dental bill by 13 January 2027.
-(From dentist.jpg)
+![A 49-second recording: a PDF and a photo are added, four questions are answered, and a bill is deleted](docs/demo.gif)
 
-you> What does the dentist charge if I miss a visit?
-bot> Missed visits are charged at $45.00 unless you tell us 24 hours before.
-(From dentist.jpg: "Missed visits are charged at $45.00 unless you tell us 24 hours before.")
+This is a real recording with the real Gemini, at normal speed. Only the captions and the mouse pointer were added.
 
-you> What is due in January?
-bot> 1 bill is due in January (1 January 2027 to 31 January 2027), $165.50 in total:
-• Willowmere Dental: $165.50, due 13 January 2027
-(From dentist.jpg)
-```
+**What it shows**
 
-![The web page, with the bills on the left and the chat on the right](docs/web-page.png)
+- **Exact facts don't depend on the AI's memory.** Dates and amounts are stored in a database table when a bill is added, and
+  answers are checked against it.
+- **Small print uses RAG.** The answer comes with a quote, and Java checks that the quote is really on the bill.
+- **Totals are plain Java.** RAG returns the closest matches, not every match, so a total could miss a bill.
+- **It says when it doesn't know.** Asked about a car loan that isn't there, it doesn't guess.
+- **It is scored, not just demonstrated.** 35 questions with known answers are run against the real model.
 
-**Use invented bills only.** The app has no login or encryption, and Google may use what is sent to Gemini's free tier.
+## Scores
+
+Two runs of the finished app on 27 December 2026, with `gemini-3.5-flash-lite` and `gemini-embedding-2`:
+
+<!-- scores:start -->
+| What is scored | Run 1 | Run 2 | Target |
+|---|---|---|---|
+| Details read from PDFs | 42 of 44 | 42 of 44 | 40 |
+| Details read from photos | 15 of 16 | 15 of 16 | 15 |
+| Unreadable photo refused | 1 of 1 | 1 of 1 | 1 |
+| Search found the passage | 10 of 10 | 10 of 10 | 9 |
+| Right answers from the right bill | 19 of 20 | 20 of 20 | 18 |
+| Says so when no bill has the answer | 15 of 15 | 15 of 15 | 15 |
+
+Every target was met in both runs. The one wrong answer was a "couldn't find that", not a wrong fact. The missed details are
+company names that came back in capitals, as those bills print them.
+<!-- scores:end -->
+
+The bills are invented and tidy, and some of the questions helped to shape the fixes, so expect lower scores on real bills. The
+[Sprint 2 guide](docs/sprint-2-guide.md) describes what the scoring found, including a fix that failed.
 
 ## Run it
 
-You need Java 21 and a free key from [Google AI Studio](https://aistudio.google.com/app/apikey).
+**Without a key.** You need Java 21. This starts the page with a stand-in for Gemini that only knows the sample bills:
+
+```
+git clone https://github.com/Nagendra-Gonuguntaa/personal-finance-chatbot.git
+cd personal-finance-chatbot
+./mvnw spring-boot:test-run             # Windows: .\mvnw.cmd spring-boot:test-run
+```
+
+Open http://localhost:8080, add `sample-bills/mobile-phone.pdf` and ask "When is my phone bill due?" Press Ctrl+C to stop it.
+
+**With the real Gemini.** Get a free key from [Google AI Studio](https://aistudio.google.com/app/apikey), then:
 
 ```
 export GEMINI_API_KEY=your-key          # Windows PowerShell: $env:GEMINI_API_KEY="your-key"
-./mvnw package                          # builds and runs the tests
+./mvnw package                          # Windows: .\mvnw.cmd package. Builds and runs the 171 tests
 java -jar target/bill-chatbot-0.1.0-SNAPSHOT.jar
 ```
 
-Then open http://localhost:8080, add `sample-bills/photos/dentist.jpg` and ask a question. Only your own computer can open the
-page.
+**Use invented bills only.** The app has no login or encryption, and Google may use what is sent to Gemini's free tier. Only your
+own computer can open the page.
 
-To chat in the terminal instead, add `--spring.profiles.active=terminal` to the last command. `help` lists the commands.
+| To do this | Add this to the last command |
+|---|---|
+| Chat in the terminal. `help` lists the commands. | `--spring.profiles.active=terminal` |
+| Score it. This takes about 7 minutes, and your own bills aren't touched. | `--spring.profiles.active=eval` |
 
-**Without a key:** `./mvnw spring-boot:test-run` starts the same page with a stand-in for Gemini. It only knows the sample bills.
-
-If you used the Sprint 1 version, delete the `data` folder and add your bills again so that their text can be searched.
-
-## Score it
-
-```
-java -jar target/bill-chatbot-0.1.0-SNAPSHOT.jar --spring.profiles.active=eval
-```
-
-This reads the invented bills in `sample-bills`, asks the 35 questions in `questions.txt` and compares everything with known
-answers. It uses a temporary database, so your own bills aren't touched. It takes about 7 minutes, because the free tier
-allowed 15 chat requests a minute when this was written. It also allowed 500 a day, enough for about five runs.
-
-Three runs on 26 December 2026 with `gemini-3.5-flash-lite` and `gemini-embedding-2`:
-
-| What is scored | Run 1 | Run 2 | Run 3 | Target |
-|---|---|---|---|---|
-| Details read from PDFs | 42 of 44 | 42 of 44 | 42 of 44 | 40 |
-| Details read from photos | 15 of 16 | 15 of 16 | 15 of 16 | 15 |
-| Unreadable photo refused | 1 of 1 | 1 of 1 | 1 of 1 | 1 |
-| Search found the passage | 9 of 10 | 9 of 10 | **8 of 10** | 9 |
-| Right answers from the right bill | 18 of 20 | 19 of 20 | **17 of 20** | 18 |
-| Says so when no bill has the answer | 15 of 15 | 15 of 15 | 15 of 15 | 15 |
-
-These runs are from before the search across all billers was added, and it has not been fully scored yet. Run 3 missed two
-targets by one. It also included the Sprint 3 code, which leaves the prompts unchanged. Every wrong answer was a "couldn't find that" or
-"I don't have a bill", not a wrong fact. The [Sprint 2 guide](docs/sprint-2-guide.md) explains the trade-off between caution and answering.
+The free tier allowed 15 chat requests a minute and 500 a day when this was written. A scoring run uses about 90.
 
 ## How it works
 
-![From a bill to a checked answer](docs/how-the-chatbot-works.png)
+```mermaid
+flowchart TB
+    subgraph add["Adding a bill"]
+        pdf["PDF<br>read by PDFBox"] --> mask["Hide account<br>numbers"]
+        photo["JPEG photo<br>read by Gemini"]:::ai --> mask
+        mask --> pick["Pick out biller,<br>amount and dates"]:::ai --> check["Check them<br>with Java rules"] --> table[("Details table")]
+        mask --> chunk["Cut into pieces<br>and embed"]:::ai --> index[("Text pieces")]
+    end
+    subgraph ask["Asking a question"]
+        question["Your question"] --> all{"About all bills?"}
+        all -- yes --> total["List and add up<br>in Java"] --> answer["Answer, naming<br>its bills"]
+        all -- no --> route["Which bill,<br>which detail?"]:::ai
+        route -- "date or amount" --> exact["Look it up,<br>then word it"]:::ai --> verify["Check the value<br>or the quote"]
+        route -- "small print" --> rag["Find 3 pieces and<br>answer from them"]:::ai --> verify --> answer
+    end
+    table -.-> total
+    table -.-> exact
+    index -.-> rag
+    classDef ai fill:#cfe4ff,stroke:#1f6fd1,color:#10243d
+```
 
-**Adding a bill**
+Blue steps call Gemini. The rest is plain Java.
 
-1. `BillTextReader` gets the text: PDFBox for a PDF, Gemini for a photo. `AccountMasker` hides account numbers.
-2. The model picks out the biller, amount, bill date and due date. `DetailsChecker` drops any that break a rule, and a missing
-   detail is shown as "not found", never guessed.
-3. `TextChunker` cuts the text into small pieces, and each one is embedded.
-4. `BillRepository` stores the details and the pieces in a local H2 database. The file itself is not kept.
+| Step | Code to read |
+|---|---|
+| The whole flow | `BillService` |
+| Get the text and hide account numbers | `BillTextReader`, `AccountMasker` |
+| Reject details that break a rule. A missing one is shown as "not found", never guessed | `DetailsChecker` |
+| Cut up the text and find the closest pieces | `TextChunker`, `PassageSearch` |
+| Choose the bill that a question means | `BillLookup` |
+| Recognise and answer questions about all bills | `AllBillsQuestion`, `BillsDue` |
+| Check that a quote is really on the bill | `PassageAnswerChecker` |
+| Prompts and calls to Gemini | `SpringAiBillAi` |
+| Score the sample bills and questions | `Evaluation` |
 
-**Answering a question about all bills**
+Bills are kept in a local H2 database. The uploaded file isn't kept, and deleting a bill removes its details and text. The page is
+plain HTML, CSS and JavaScript.
 
-`AllBillsQuestion` recognises questions such as "What is due this week?" and works out the dates. `BillsDue` then lists and adds
-up every matching bill. This is plain Java, so no bill is missed and Gemini isn't used.
+## Limits
 
-**Answering any other question**
+- **There is no live site.** [Google's terms](https://ai.google.dev/gemini-api/terms) require the paid tier for an app offered to
+  users in the UK, Switzerland or the European Economic Area. This project stays free, so it has a recording instead.
+- **A misread photo can go unnoticed.** For a PDF, details are checked against text that Java read. For a photo, Gemini read the
+  text too.
+- **It doesn't know what has been paid.** "What do I owe?" means "what is due".
+- **Only some periods work for all bills:** today, tomorrow, this or next week or month, the next so many days, or a named month.
 
-1. The model works out which bill and which detail is meant. `BillLookup` finds the bill in plain Java. If the question is
-   about small print and names no bill, the closest match across all billers is tried.
-2. The four main details come from the table, so they are exact.
-3. Anything else goes through RAG. `PassageSearch` finds the three closest pieces, and the model answers from those alone.
-4. The answer is checked. An exact value must appear unchanged, and a RAG answer needs a quote that is really on the bill.
+## How it was built
 
-**Deleting a bill**
-
-This removes its details and its text from the database, and the answers that used it from the page.
-
-Built with Spring Boot, Spring AI, PDFBox and H2. The page is plain HTML, CSS and JavaScript. The models are set in `application.yml`.
-`tools/make_bills.py` regenerates the sample bills. The [sprint guides](docs) explain each decision.
+In four short sprints. Each guide explains the decisions, the alternatives and what went wrong:
+[1. PDF bills](docs/sprint-1-guide.md), [2. Photos, RAG and scoring](docs/sprint-2-guide.md),
+[3. Web page](docs/sprint-3-guide.md), [4. Finishing](docs/sprint-4-guide.md). `tools/make_bills.py` makes the sample bills.

@@ -51,7 +51,7 @@ Read the code in this order: `BillController`, `AllBillsQuestion`, `BillsDue`, `
   similar in it could run code on the page. This is called cross-site scripting (XSS). `textContent` shows it as plain letters.
   The `Content-Security-Policy` line in `index.html` is a second barrier.
 - **Why does only this computer have access?** There is no login. `server.address: 127.0.0.1` refuses other computers, including
-  those on the same Wi-Fi. Sprint 4 has to change this on purpose.
+  those on the same Wi-Fi. A live site would have to change this on purpose.
 - **Status codes carry meaning.** 422 means that the file arrived but isn't a usable bill. 502 means that a service behind this
   one, here Gemini, failed. The page only shows the message, but other programs rely on the code.
 - **Two kinds of web test.** `ErrorMessagesTest` starts only the web layer, with a fake `BillService`, so it can make it fail on
